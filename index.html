@@ -68,51 +68,60 @@ input {
 <h3 id="reply">Hello! I am CHANDA.</h3>
 
 <script>
+const API_URL = "https://chanda-ai-api.meniyachandresh206.workers.dev";
+
 function speak(message) {
   document.getElementById("reply").innerText = message;
-  speechSynthesis.cancel();
 
-  let voice = new SpeechSynthesisUtterance(message);
-  voice.lang = "en-IN";
-  speechSynthesis.speak(voice);
+  if ("speechSynthesis" in window) {
+    speechSynthesis.cancel();
+    let voice = new SpeechSynthesisUtterance(message);
+    voice.lang = "en-IN";
+    speechSynthesis.speak(voice);
+  }
 }
 
-function ask() {
-  let q = document.getElementById("question")
-    .value.trim().toLowerCase();
+async function ask() {
+  const input = document.getElementById("question");
+  const q = input.value.trim();
 
   if (!q) return;
 
-  let answer = "";
+  const status = document.getElementById("status");
+  status.innerText = "CHANDA IS THINKING...";
 
-  if (q.includes("time") || q.includes("समय") ||
-      q.includes("टाइम")) {
-    answer = "The current time is " +
-      new Date().toLocaleTimeString("en-IN");
+  document.getElementById("reply").innerText =
+    "Please wait, I am thinking...";
 
-  } else if (q.includes("date") || q.includes("तारीख")) {
-    answer = "Today's date is " +
-      new Date().toLocaleDateString("en-IN", {
-        day: "numeric",
-        month: "long",
-        year: "numeric"
-      });
+  try {
+    const response = await fetch(API_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        message: q
+      })
+    });
 
-  } else if (q.includes("your name") ||
-             q.includes("naam")) {
-    answer = "My name is JARVIS, your personal assistant.";
+    const data = await response.json();
 
-  } else if (q.includes("hello") || q.includes("hi")) {
-    answer = "Hello sir! How can I help you?";
+    if (!response.ok) {
+      throw new Error(data.error || "AI connection failed");
+    }
 
-  } else if (q.includes("how are you")) {
-    answer = "I am doing great. Thank you for asking!";
+    if (!data.reply) {
+      throw new Error("No reply received");
+    }
 
-  } else {
-    answer = "I don't know the answer yet. My AI brain is coming soon.";
+    status.innerText = "SYSTEM ONLINE";
+    speak(data.reply);
+
+  } catch (error) {
+    status.innerText = "CONNECTION ERROR";
+    speak("Sorry, I could not connect. Please try again.");
+    console.error(error);
   }
-
-  speak(answer);
 }
 
 function startVoice() {
@@ -124,19 +133,34 @@ function startVoice() {
     return;
   }
 
-  let recognition = new SR();
+  const recognition = new SR();
   recognition.lang = "en-IN";
+  recognition.interimResults = false;
+
+  document.getElementById("status").innerText =
+    "LISTENING...";
 
   recognition.onresult = function(event) {
-    document.getElementById("question").value =
-      event.results[0][0].transcript;
+    const message = event.results[0][0].transcript;
+    document.getElementById("question").value = message;
     ask();
+  };
+
+  recognition.onerror = function() {
+    document.getElementById("status").innerText =
+      "VOICE ERROR";
+  };
+
+  recognition.onend = function() {
+    if (document.getElementById("status").innerText ===
+        "LISTENING...") {
+      document.getElementById("status").innerText =
+        "SYSTEM READY";
+    }
   };
 
   recognition.start();
 }
 </script>
-
-
 </body>
 </html>
