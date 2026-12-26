@@ -1,0 +1,114 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My JARVIS AI</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: #050b18;
+  color: #00d9ff;
+  font-family: Arial, sans-serif;
+  text-align: center;
+  padding: 35px 18px;
+}
+h1 { letter-spacing: 5px; margin-top: 30px; }
+.core {
+  width: 190px;
+  height: 190px;
+  border: 3px solid #00d9ff;
+  border-radius: 50%;
+  margin: 45px auto 25px;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 0 30px #008cff, inset 0 0 25px #008cff;
+  font-size: 65px;
+}
+p { color: #b9d9e8; }
+button {
+  background: #007ca8;
+  color: white;
+  border: 1px solid #00d9ff;
+  border-radius: 10px;
+  padding: 14px 22px;
+  margin: 8px;
+  font-size: 16px;
+}
+input {
+  width: 90%;
+  padding: 14px;
+  border-radius: 9px;
+  border: 1px solid #00d9ff;
+  background: #101d30;
+  color: white;
+  font-size: 16px;
+}
+#reply { color: white; margin-top: 25px; }
+</style>
+</head>
+<body>
+
+<h1>JARVIS AI</h1>
+<p>PERSONAL VOICE ASSISTANT</p>
+
+<div class="core">◉</div>
+
+<p id="status">SYSTEM READY</p>
+
+<button onclick="startVoice()">🎙️ TALK TO JARVIS</button>
+
+<br><br>
+<input id="question" placeholder="Type your message...">
+<br>
+<button onclick="ask()">SEND</button>
+
+<h3 id="reply">Hello! I am JARVIS.</h3>
+
+<script>
+function speak(message) {
+  document.getElementById("reply").innerText = message;
+  let voice = new SpeechSynthesisUtterance(message);
+  voice.lang = "en-US";
+  speechSynthesis.speak(voice);
+}
+
+function ask() {
+  let q = document.getElementById("question").value;
+  if (!q.trim()) return;
+  speak("You said: " + q + ". I am ready to help you.");
+}
+
+function startVoice() {
+  const SR = window.SpeechRecognition ||
+             window.webkitSpeechRecognition;
+
+  if (!SR) {
+    speak("Voice recognition is not supported in this browser.");
+    return;
+  }
+
+  let recognition = new SR();
+  recognition.lang = "en-IN";
+  recognition.onstart = () => {
+    document.getElementById("status").innerText = "LISTENING...";
+  };
+  recognition.onresult = (event) => {
+    document.getElementById("question").value =
+      event.results[0][0].transcript;
+    ask();
+  };
+  recognition.onerror = () => {
+    document.getElementById("status").innerText = "VOICE ERROR";
+  };
+  recognition.onend = () => {
+    document.getElementById("status").innerText = "SYSTEM READY";
+  };
+  recognition.start();
+}
+</script>
+
+</body>
+</html>
