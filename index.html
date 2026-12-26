@@ -117,12 +117,13 @@ async function ask() {
     status.innerText = "SYSTEM ONLINE";
     speak(data.reply);
 
-  } catch (error) {
+  }   catch (error) {
     status.innerText = "CONNECTION ERROR";
-    speak("Sorry, I could not connect. Please try again.");
+    document.getElementById("reply").innerText =
+      "ERROR: " + error.message;
     console.error(error);
   }
-}
+
 
 function startVoice() {
   const SR = window.SpeechRecognition ||
