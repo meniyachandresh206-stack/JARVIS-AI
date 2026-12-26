@@ -68,30 +68,34 @@ input {
 <h3 id="reply">Hello! I am CHANDA.</h3>
 
 <script>
-const API_URL = "https://chanda-ai-api.meniyachandresh206.workers.dev";
+const API_URL =
+  "https://chanda-ai-api.meniyachandresh206.workers.dev";
 
 function speak(message) {
   document.getElementById("reply").innerText = message;
 
   if ("speechSynthesis" in window) {
-    speechSynthesis.cancel();
-    let voice = new SpeechSynthesisUtterance(message);
+    window.speechSynthesis.cancel();
+
+    const voice = new SpeechSynthesisUtterance(message);
     voice.lang = "en-IN";
-    speechSynthesis.speak(voice);
+    window.speechSynthesis.speak(voice);
   }
 }
 
 async function ask() {
   const input = document.getElementById("question");
+  const status = document.getElementById("status");
+  const reply = document.getElementById("reply");
   const q = input.value.trim();
 
-  if (!q) return;
+  if (!q) {
+    reply.innerText = "Please type a message first.";
+    return;
+  }
 
-  const status = document.getElementById("status");
   status.innerText = "CHANDA IS THINKING...";
-
-  document.getElementById("reply").innerText =
-    "Please wait, I am thinking...";
+  reply.innerText = "Please wait...";
 
   try {
     const response = await fetch(API_URL, {
@@ -99,38 +103,49 @@ async function ask() {
       headers: {
         "Content-Type": "application/json"
       },
-      body: JSON.stringify({
-        message: q
-      })
+      body: JSON.stringify({ message: q })
     });
 
-    const data = await response.json();
+    const raw = await response.text();
+
+    let data;
+    try {
+      data = JSON.parse(raw);
+    } catch {
+      throw new Error(
+        "Server returned an invalid response. HTTP " +
+        response.status
+      );
+    }
 
     if (!response.ok) {
-      throw new Error(data.error || "AI connection failed");
+      throw new Error(
+        (data.error || "Request failed") +
+        (data.details ? ": " + data.details : "") +
+        " (HTTP " + response.status + ")"
+      );
     }
 
     if (!data.reply) {
-      throw new Error("No reply received");
+      throw new Error("AI did not return a reply.");
     }
 
     status.innerText = "SYSTEM ONLINE";
     speak(data.reply);
 
-  }   catch (error) {
+  } catch (error) {
     status.innerText = "CONNECTION ERROR";
-    document.getElementById("reply").innerText =
-      "ERROR: " + error.message;
-    console.error(error);
+    reply.innerText = "ERROR: " + error.message;
+    console.error("CHANDA error:", error);
   }
-
+}
 
 function startVoice() {
   const SR = window.SpeechRecognition ||
              window.webkitSpeechRecognition;
 
   if (!SR) {
-    speak("Voice recognition is not supported in this browser.");
+    speak("Voice recognition is not supported in this browser. Please type your message.");
     return;
   }
 
@@ -142,26 +157,29 @@ function startVoice() {
     "LISTENING...";
 
   recognition.onresult = function(event) {
-    const message = event.results[0][0].transcript;
-    document.getElementById("question").value = message;
+    document.getElementById("question").value =
+      event.results[0][0].transcript;
     ask();
   };
 
-  recognition.onerror = function() {
+  recognition.onerror = function(event) {
     document.getElementById("status").innerText =
       "VOICE ERROR";
+    document.getElementById("reply").innerText =
+      "Voice error: " + event.error;
   };
 
   recognition.onend = function() {
-    if (document.getElementById("status").innerText ===
-        "LISTENING...") {
-      document.getElementById("status").innerText =
-        "SYSTEM READY";
+    const status = document.getElementById("status");
+    if (status.innerText === "LISTENING...") {
+      status.innerText = "SYSTEM READY";
     }
   };
 
   recognition.start();
 }
 </script>
+
+
 </body>
 </html>
