@@ -70,15 +70,49 @@ input {
 <script>
 function speak(message) {
   document.getElementById("reply").innerText = message;
+  speechSynthesis.cancel();
+
   let voice = new SpeechSynthesisUtterance(message);
-  voice.lang = "en-US";
+  voice.lang = "en-IN";
   speechSynthesis.speak(voice);
 }
 
 function ask() {
-  let q = document.getElementById("question").value;
-  if (!q.trim()) return;
-  speak("You said: " + q + ". I am ready to help you.");
+  let q = document.getElementById("question")
+    .value.trim().toLowerCase();
+
+  if (!q) return;
+
+  let answer = "";
+
+  if (q.includes("time") || q.includes("समय") ||
+      q.includes("टाइम")) {
+    answer = "The current time is " +
+      new Date().toLocaleTimeString("en-IN");
+
+  } else if (q.includes("date") || q.includes("तारीख")) {
+    answer = "Today's date is " +
+      new Date().toLocaleDateString("en-IN", {
+        day: "numeric",
+        month: "long",
+        year: "numeric"
+      });
+
+  } else if (q.includes("your name") ||
+             q.includes("naam")) {
+    answer = "My name is JARVIS, your personal assistant.";
+
+  } else if (q.includes("hello") || q.includes("hi")) {
+    answer = "Hello sir! How can I help you?";
+
+  } else if (q.includes("how are you")) {
+    answer = "I am doing great. Thank you for asking!";
+
+  } else {
+    answer = "I don't know the answer yet. My AI brain is coming soon.";
+  }
+
+  speak(answer);
 }
 
 function startVoice() {
@@ -92,23 +126,17 @@ function startVoice() {
 
   let recognition = new SR();
   recognition.lang = "en-IN";
-  recognition.onstart = () => {
-    document.getElementById("status").innerText = "LISTENING...";
-  };
-  recognition.onresult = (event) => {
+
+  recognition.onresult = function(event) {
     document.getElementById("question").value =
       event.results[0][0].transcript;
     ask();
   };
-  recognition.onerror = () => {
-    document.getElementById("status").innerText = "VOICE ERROR";
-  };
-  recognition.onend = () => {
-    document.getElementById("status").innerText = "SYSTEM READY";
-  };
+
   recognition.start();
 }
 </script>
+
 
 </body>
 </html>
